@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "edition": "scientific",
+  "version": "1.0",
+  "features": {
+    "cinematics": false,
+    "chronos_studio": false,
+    "cine_studio": false,
+    "presentations": false,
+    "webview2": false,
+    "internal_updater": false,
+    "guided_experience": true,
+    "scientific_tools": true
+  },
+  "techniques": {
+    "clock_up": {
+      "label": "Acelerar tiempo",
+      "factor": 2
+    },
+    "clock_down": {
+      "label": "Desacelerar tiempo",
+      "factor": 0.5
+    },
+    "clock_reset": {
+      "label": "Restablecer tiempo",
+      "factor": 1
+    },
+    "ultima": {
+      "label": "Neutralizar cargas",
+      "role": "neutral"
+    },
+    "magical": {
+      "label": "Restaurar cargas",
+      "role": "restore"
+    },
+    "oblivion": {
+      "label": "Purgar gotas",
+      "role": "purge"
+    }
+  },
+  "audio": {
+    "policy": "deny_by_default",
+    "candidate_allowlist": [
+      "assets/ion.wav",
+      "assets/campo_0.wav",
+      "assets/campo_1.wav",
+      "assets/campo_2.wav",
+      "assets/campo_3.wav"
+    ],
+    "approved_allowlist": []
+  },
+  "legacy_preferences": {
+    "unsupported_mount": "ignore_in_memory",
+    "write_back": false,
+    "launch_private_features": false
+  },
+  "build": {
+    "source_manifest_sha256": "bda5a3d4b639dc89cd7bcbfb76b36d56a1b17bee89f847fd0332682f13297c5a",
+    "source_unchanged": true,
+    "output_must_not_exist": true,
+    "exclude_git": true,
+    "exclude_user_data": true,
+    "exclude_private_audit": true,
+    "default_unclassified_resource": "hold_for_review"
+  }
+}

@@ -1,0 +1,30 @@
+# 09.4 — Capturas REC y revisión de trayectorias
+
+**Referencia vigente:** código 60S; revisión documental 60T (03/12/2026).
+
+## Qué registra REC
+
+`App.capture` registra observaciones ópticas estructuradas cuando se dibuja el ocular y REC está activo. No codifica una película MP4 ni guarda los píxeles de la pantalla. `Lab.frames` contiene tick, tiempo, centro, tensión efectiva, escala lógica y dimensiones de ventana. Cada `take` conserva centro, separación, escala óptica (explícita desde 53S), cuadros `[tick,V,dots]`, offsets del historial de eventos y cambios atmosféricos. Cada dot conserva `[id,u,v,epoch,n]`; los dos últimos campos permiten verificar la continuidad experimental y no se exportan directamente en el CSV de posiciones. Los identificadores son físicos internos, no resultado de visión artificial.
+
+La física avanza a HZ=120 Hz y el bucle gráfico apunta a 60 FPS en el laboratorio. Se registra como máximo una observación por tick dibujado; no se duplica al redibujar ese tick y se omiten los cuadros durante pulsos que congelan el tiempo. Desde 60OA, en todo tick capturado se utiliza `Lab.optical_projection()` sin modificar la caché de observación, los segmentos, las etiquetas ni la lectura asistida. No se registra mientras Clock está pendiente. La frecuencia efectiva de REC puede variar con el rendimiento; no se presume 60 cuadros/s. El tiempo experimental es t=tick/120 s. Las pausas no añaden tiempo físico. El nuevo contador REC indica el número de cuadros de la toma, no tick/2. Cambiar tamaño de ventana, alternar pantalla completa, salir al cuaderno o desplazar el centro mediante los controles cierra la toma.
+
+## Calibración y visor
+
+Para coordenadas ópticas lógicas (u,v), x=u/PX, y=c−v/PX, PX=230000 px/m en el motor actual; el origen vertical de la imagen apunta hacia abajo. Un píxel lógico equivale a 4.347826 µm y una división principal a 0.20 mm (46 px lógicos). La barra REC de 230 unidades lógicas equivale a 1.000 mm. Los píxeles de una grabación de pantalla externa dependen del escalamiento real del visor; si se analiza esa grabación, calibrar con la barra visible y usar los tiempos experimentales. No asignar una frecuencia de vídeo constante a las observaciones REC. La toma conserva su centro y escala; el nuevo exportador y el ajuste emplean esta calibración, no el centro actual. Las tomas históricas sin escala explícita usan PX, y sin separación explícita usan la separación de la sesión.
+
+El visor del cuaderno reconstruye un esquema de la retícula y los puntos observados, permite navegar por cuadro y toma, seleccionar una gota y marcar extremos. No reproduce el brillo, el bokeh ni las animaciones originales. La orden «Medir tramo seleccionado» ejecuta el ajuste asistido de `Lab.add_reading`, utilizando tiempos reales y las posiciones observadas. El ajuste por mínimos cuadrados requiere al menos dos muestras y duración de 0.25 s; RMS y N conservan su significado de 09.2. No se utiliza la carga verdadera para calcular la pendiente.
+
+## Antecedentes: correcciones 53S
+
+- El contador de cuadros se obtiene de la longitud de la toma; ya no usa tick//2.
+- `archive.read_capture` centraliza la validación sin depender del renderizado. Exige marcas en orden, ID válido, ticks estrictamente crecientes y exactamente una observación de la gota por cuadro seleccionado. Si la gota desaparece, no se ajusta una recta que salte sobre el hueco. No se exige una separación fija entre ticks de REC, porque depende del renderizado. Una pérdida de visibilidad entre cuadros capturados aún puede pasar inadvertida.
+- Se conservan las condiciones eléctricas y la época de carga; se rechazan cambios internos de voltaje, polaridad, campo, browniano, foco, luz, centro, montaje, atmósfera e ionización de la gota. Los offsets permiten distinguir un cambio después del primer cuadro del cambio posterior al último aun si comparten tick. Se rechazan offsets incompletos o inválidos; si no existen (toma antigua), se considera conservadoramente el intervalo cerrado de ticks. No se corrigen retrospectivamente cuadros desincronizados antiguos.
+- Se conserva la separación de placas de la toma al crear la lectura; se añade la escala explícita `px_m` al iniciar REC. No se altera la frecuencia física ni el estimador.
+
+## Exportaciones
+
+Se conservan los CSV anteriores. `captura.csv` registra el historial global; `posiciones_capturadas.csv` contiene toma, tick, t_s, gota, x_m, y_m, V y ahora usa la calibración guardada. Se añade `cuadros_rec.csv`: toma, cuadro (1-based), tick, t_s, centro_y_m, V, px_logicos_por_m, placas_m, gotas_visibles. Incluye cuadros vacíos, que no aparecen en el CSV de posiciones; permite distinguir ausencia de detecciones de ausencia de cuadro. `eventos_captura.csv` incluye además cambios ópticos, browniano, montaje y contactos. El tick de eventos se conserva y, cuando está disponible, el instante de ionización subpaso está en datos_json. Las posiciones pueden analizarse directamente como datos tabulares, filtrando una toma y un ID y comprobando las condiciones del intervalo; importar seguimientos de Tracker es otro flujo (09.5). REC no crea un vídeo que Tracker pueda abrir como película. Una captura externa de pantalla puede utilizarse para ese propósito, con calibración y tiempos apropiados.
+
+## Pruebas y límites
+
+`bench3d/test_rec_capture.py`: 11 pruebas de tiempos irregulares, calibración guardada, rechazo de observaciones ausentes o duplicadas, marcas/ticks inválidos, cambios de tensión o época, eventos en extremos, offsets históricos o inválidos, deduplicación y pausa por pulso, CSV con cuadro vacío y persistencia SQLite. Se utilizan observaciones sintéticas y dobles de interfaz, no una sesión gráfica de Windows. La velocidad sintética con escala 200000 px/m y v óptica=tick es −600 µm/s; se recupera con los tiempos reales. La grabación no garantiza registrar todas las posiciones de integración ni una frecuencia de 60 FPS. No se introduce codificación de vídeo ni interpolación. Verificar visualmente el contador, el visor, los cambios de tamaño y el flujo de exportación en Windows.

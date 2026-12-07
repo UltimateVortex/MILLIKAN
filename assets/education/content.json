@@ -1,0 +1,447 @@
+{
+  "science_guide": [
+    {
+      "blocks": [
+        {
+          "kind": "heading",
+          "text": "Idea general"
+        },
+        {
+          "kind": "paragraph",
+          "text": "En el experimento de Millikan se observa el movimiento de pequeñas gotas de aceite entre dos placas paralelas. Al medir velocidades bajo distintos voltajes se puede inferir el radio y la carga. La caída libre es un protocolo útil, no un requisito de los estimadores generales."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Este proyecto traslada ese procedimiento a un laboratorio virtual. El usuario puede preparar una toma, observar gotas en el ocular, medir velocidades, guardar lecturas y exportar datos para analizarlos fuera de la aplicación."
+        },
+        {
+          "kind": "note",
+          "text": "La guía explica el fundamento físico y computacional del simulador. El cuaderno permite reconstruir cargas y estudiar la separación, con diagnósticos de incertidumbre y exportación."
+        },
+        {
+          "kind": "heading",
+          "text": "Alcance de esta versión"
+        },
+        {
+          "items": [
+            "Se modela el movimiento vertical de gotas esféricas bajo peso efectivo, arrastre viscoso y fuerza eléctrica.",
+            "Se incluyen corrección de Cunningham, variación de densidad y viscosidad del aire, y desplazamiento browniano.",
+            "La cuantización q = ne forma parte del modelo con el que se generan las gotas; la separación elemental se infiere después a partir de las mediciones, sin conocer los valores verdaderos durante el ajuste."
+          ],
+          "kind": "bullets"
+        }
+      ],
+      "body": [
+        "Introducción al experimento y al alcance del simulador."
+      ],
+      "eyebrow": "01 / INTRODUCCIÓN",
+      "id": "intro",
+      "subtitle": "Qué reproduce el simulador",
+      "title": "¿Qué reproduce el simulador?"
+    },
+    {
+      "blocks": [
+        {
+          "kind": "heading",
+          "text": "Objetivo general"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Construir un simulador interactivo del experimento de la gota de aceite que permita reproducir el procedimiento de medición y estudiar la cuantización de la carga eléctrica."
+        },
+        {
+          "kind": "heading",
+          "text": "Objetivos particulares"
+        },
+        {
+          "items": [
+            "Representar el montaje experimental y sus instrumentos con una interfaz clara.",
+            "Permitir el control del voltaje, la polaridad, la separación entre placas y las condiciones del aire.",
+            "Mostrar el movimiento de las gotas en el ocular y registrar sus trayectorias.",
+            "Calcular velocidades, radios y cargas a partir de lecturas experimentales.",
+            "Guardar sesiones y exportar datos para análisis posterior."
+          ],
+          "kind": "bullets"
+        },
+        {
+          "kind": "note",
+          "text": "En esta guía se prioriza la comprensión del modelo. Los resultados cuantitativos y sus limitaciones se discuten en la sección de análisis y en el cuaderno."
+        }
+      ],
+      "body": [
+        "Objetivos del proyecto."
+      ],
+      "eyebrow": "02 / OBJETIVOS",
+      "id": "objectives",
+      "subtitle": "Qué debe permitir el laboratorio virtual",
+      "title": "Propósito del laboratorio virtual"
+    },
+    {
+      "blocks": [
+        {
+          "asset": "figures/bench.jpg",
+          "caption": "Figura 1. Vista general del montaje virtual. Se distinguen la cámara con placas, el microscopio, la iluminación, la fuente de ionización, el atomizador y la fuente de voltaje.",
+          "kind": "figure"
+        },
+        {
+          "kind": "heading",
+          "text": "Componentes principales"
+        },
+        {
+          "items": [
+            "Atomizador y bulbo: generan la nube inicial de gotas de aceite.",
+            "Cámara con placas paralelas: región donde actúa el campo eléctrico.",
+            "Microscopio y ocular: permiten seleccionar gotas y medir su movimiento.",
+            "Lámpara y sistema óptico: hacen visibles las gotas iluminadas.",
+            "Fuente de ionización: Rayos X y UV cambian la carga de gotas vivas por saltos unitarios; Corona aplica un pulso al nacimiento o sobre gotas vivas en cámara.",
+            "Fuente de voltaje: fija la diferencia de potencial entre placas."
+          ],
+          "kind": "bullets"
+        },
+        {
+          "asset": "figures/banco_tras_spray.png",
+          "caption": "Figura 2. Banco experimental actual (captura de desarrollo). Se muestran los controles de voltaje, separación entre placas, atomizador e ionización. Los nombres de acciones pueden variar en la edición científica.",
+          "kind": "figure"
+        },
+        {
+          "kind": "heading",
+          "text": "Parámetros configurables"
+        },
+        {
+          "kind": "paragraph",
+          "text": "La separación entre placas puede variar entre 4 y 8 mm, y el voltaje entre 0 y 2000 V con polaridad directa o inversa. También se pueden cambiar el aceite, la presión y la temperatura del aire. Estas variables se reflejan directamente en el cálculo de las velocidades."
+        }
+      ],
+      "body": [
+        "Descripción del aparato."
+      ],
+      "eyebrow": "03 / MONTAJE EXPERIMENTAL",
+      "id": "apparatus",
+      "subtitle": "Instrumentos y variables de control",
+      "title": "Instrumentos y variables de control"
+    },
+    {
+      "blocks": [
+        {
+          "kind": "heading",
+          "text": "Hipótesis y convención de signos"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Se consideran gotas esféricas de radio constante, aire en reposo y campo eléctrico uniforme entre placas. La dirección vertical positiva se toma hacia arriba. El simulador no integra la aceleración transitoria: usa directamente la aproximación de velocidad terminal instantánea."
+        },
+        {
+          "asset": "figures/forces.png",
+          "caption": "Figura 3. Diagrama esquemático de fuerzas para una gota dentro de la cámara. Se muestran las placas, el sentido positivo vertical y las contribuciones principales del modelo.",
+          "kind": "figure"
+        },
+        {
+          "kind": "note",
+          "text": "En la aplicación, el signo de qE cambia si cambia la polaridad o si la gota modifica su carga. El diagrama es cualitativo; las flechas no están a escala."
+        },
+        {
+          "asset": "equations/weight.png",
+          "caption": "Peso efectivo. W representa el peso de la gota menos el empuje del aire. r es el radio, ρa la densidad del aceite y ρaire la densidad del aire.",
+          "kind": "equation",
+          "latex": "W=\\frac{4\\pi}{3}r^3(\\rho_a-\\rho_{\\mathrm{aire}})g",
+          "number": 1
+        },
+        {
+          "asset": "equations/drag.png",
+          "caption": "Arrastre corregido. Modelo predeterminado Allen–Raabe: A₁=1.155, A₂=0.471, A₃=0.596; λ depende de p y T. Las sesiones antiguas conservan Cc=1+b/(pr).",
+          "kind": "equation",
+          "latex": "\\beta=\\frac{6\\pi\\eta r}{C_c},\\qquad C_c=1+\\frac{\\lambda}{r}\\left[A_1+A_2 e^{-A_3r/\\lambda}\\right]",
+          "number": 2
+        },
+        {
+          "asset": "equations/balance.png",
+          "caption": "Balance de fuerzas en régimen terminal. Esta ecuación es la base del cálculo de velocidades en el simulador.",
+          "kind": "equation",
+          "latex": "0=qE-W-\\beta v",
+          "number": 3
+        },
+        {
+          "asset": "equations/field.png",
+          "caption": "Campo eléctrico ideal entre placas y velocidad terminal. V se usa con signo; si la fuente está apagada, V = 0.",
+          "kind": "equation",
+          "latex": "E=\\frac{V}{d},\\qquad v=\\frac{qV/d-W}{\\beta}",
+          "number": 4
+        },
+        {
+          "kind": "heading",
+          "text": "Propiedades del aire"
+        },
+        {
+          "asset": "equations/density.png",
+          "caption": "Densidad del aire a partir del modelo de gas ideal. M = 0.02897 kg/mol y R es la constante de los gases.",
+          "kind": "equation",
+          "latex": "\\rho_{\\mathrm{aire}}=\\frac{pM}{RT}",
+          "number": 5
+        },
+        {
+          "asset": "equations/viscosity.png",
+          "caption": "Ley de Sutherland para la viscosidad del aire. Se usan T₀ = 293.15 K, η₀ = 1.81 × 10⁻⁵ Pa s y S = 110.4 K.",
+          "kind": "equation",
+          "latex": "\\eta(T)=\\eta_0\\left(\\frac{T}{T_0}\\right)^{3/2}\\frac{T_0+S}{T+S}",
+          "number": 6
+        },
+        {
+          "kind": "heading",
+          "text": "Movimiento browniano e ionización"
+        },
+        {
+          "asset": "equations/brown.png",
+          "caption": "Difusión y desviación del incremento por coordenada durante un subintervalo h. Incrementos gaussianos independientes. Sin ionización, h puede ser el tick completo.",
+          "kind": "equation",
+          "latex": "D=\\frac{k_BT}{\\beta},\\qquad \\sigma_B=\\sqrt{2Dh}",
+          "number": 7
+        },
+        {
+          "asset": "equations/quant.png",
+          "caption": "Cuantización de la carga con la que se generan las gotas. La fuente de ionización altera n en saltos discretos.",
+          "kind": "equation",
+          "latex": "q=ne,\\qquad n\\in\\mathbb{Z}",
+          "number": 8
+        }
+      ],
+      "body": [
+        "Ecuaciones del movimiento."
+      ],
+      "eyebrow": "04 / MODELO FÍSICO",
+      "id": "physics",
+      "subtitle": "Movimiento de las gotas",
+      "title": "Fuerzas sobre una gota"
+    },
+    {
+      "blocks": [
+        {
+          "kind": "heading",
+          "text": "Bucle de actualización"
+        },
+        {
+          "kind": "paragraph",
+          "text": "El motor avanza a paso fijo Δt = 1/120 s. FixedClock acumula el tiempo aceptado; la interfaz tiene objetivo de 60 FPS, no dos pasos garantizados por cuadro. Clock Up/Down congela el laboratorio durante la técnica y aplica el factor al finalizar. La ionización continua subdivide el tick entre eventos; se comprueba el primer contacto con placas. Observación: 60 Hz simulados; rastreo: 10 Hz simulados. REC es independiente del rastreo."
+        },
+        {
+          "asset": "figures/algorithm.png",
+          "caption": "Figura 4. Resumen del algoritmo por paso temporal. El registro de trayectorias y eventos se realiza sin alterar el estado físico de la gota.",
+          "kind": "figure"
+        },
+        {
+          "asset": "equations/dt.png",
+          "caption": "Paso de tiempo utilizado por el motor físico.",
+          "kind": "equation",
+          "latex": "\\Delta t=1/120\\ \\mathrm{s}",
+          "number": 9
+        },
+        {
+          "asset": "equations/update.png",
+          "caption": "Actualización de cada subintervalo h; Zx, Zy normales estándar independientes. Si Browniano está apagado, se anula el término aleatorio.",
+          "kind": "equation",
+          "latex": "\\Delta x=\\sqrt{2Dh}Z_x,\\quad \\Delta y=v_th+\\sqrt{2Dh}Z_y",
+          "number": 10
+        },
+        {
+          "kind": "heading",
+          "text": "Organización del código"
+        },
+        {
+          "items": [
+            "app.py coordina pantallas, navegación y eventos de la interfaz.",
+            "physics.py reúne el modelo físico, la generación de gotas y la inferencia de magnitudes.",
+            "visual.py dibuja el banco, el ocular y varios efectos ópticos.",
+            "tracking.py, notebook.py y archive.py gestionan el registro de datos, el cuaderno y la persistencia."
+          ],
+          "kind": "bullets"
+        },
+        {
+          "kind": "code",
+          "text": "# Esquema de advance_drop(d, h, elapsed)\nv = velocidad_terminal(estado_actual)\nsigma = sqrt(2 * D * h)  # si Browniano activo\ndx, dy = sigma * Zx, v * h + sigma * Zy\n# comprobar primer contacto y registrar;\n# cambiar carga solo tras llegar al evento de ionización"
+        }
+      ],
+      "body": [
+        "Arquitectura y algoritmo."
+      ],
+      "eyebrow": "05 / MODELO COMPUTACIONAL",
+      "id": "implementation",
+      "subtitle": "Cómo se actualiza el simulador",
+      "title": "Cómo se actualiza el simulador"
+    },
+    {
+      "blocks": [
+        {
+          "kind": "heading",
+          "text": "Secuencia de trabajo"
+        },
+        {
+          "items": [
+            "Configurar el aceite, la presión, la temperatura y la separación entre placas.",
+            "Pulverizar la cámara y entrar al ocular.",
+            "Seleccionar una gota visible y medir su velocidad a un voltaje conocido (0 V es opcional en los modos generales).",
+            "Medir la misma gota en al menos dos voltajes efectivos distintos, dentro de una época y condiciones compatibles.",
+            "Guardar la lectura en el cuaderno o exportarla para análisis externo."
+          ],
+          "kind": "bullets"
+        },
+        {
+          "asset": "figures/ocular_campo.png",
+          "caption": "Figura 5. Ocular de medición con gotas visibles, retícula y campo apagado (captura de desarrollo). El usuario puede fijar una gota, registrar su trayectoria y controlar el voltaje sin salir de la vista de observación. Los nombres de acciones pueden variar en la edición científica.",
+          "kind": "figure"
+        },
+        {
+          "kind": "heading",
+          "text": "Velocidad medida"
+        },
+        {
+          "asset": "equations/slope.png",
+          "caption": "La velocidad promedio de un tramo se obtiene de la pendiente de la posición vertical contra el tiempo.",
+          "kind": "equation",
+          "latex": "v=\\frac{\\Delta y}{\\Delta t}",
+          "number": 11
+        },
+        {
+          "kind": "paragraph",
+          "text": "Cuando el rastreo múltiple está activo, las posiciones visibles se registran a 10 Hz. Las lecturas también pueden realizarse de manera manual dentro del ocular y después consultarse en el cuaderno experimental."
+        },
+        {
+          "kind": "note",
+          "text": "Durante la medición normal no se muestran el radio ni la carga verdaderos de la gota. Esos valores solo se usan internamente para generar el movimiento."
+        }
+      ],
+      "body": [
+        "Procedimiento experimental."
+      ],
+      "eyebrow": "06 / PROCEDIMIENTO",
+      "id": "procedure",
+      "subtitle": "Cómo se realiza una medición",
+      "title": "Cómo se realiza una medición"
+    },
+    {
+      "blocks": [
+        {
+          "kind": "heading",
+          "text": "Regresión general velocidad–voltaje"
+        },
+        {
+          "kind": "paragraph",
+          "text": "v = aV + b, con a = q/(βd) y b = −W/β. El método general identifica dos parámetros con al menos dos voltajes distintos. ON/OFF e inversión son casos particulares: para ±V, b = (v₊ + v₋)/2."
+        },
+        {
+          "asset": "equations/eq60t_velocity_voltage.png",
+          "caption": "La pendiente identifica q/(βd); el intercepto identifica la deriva sin campo. Se requieren dos voltajes distintos.",
+          "kind": "equation",
+          "latex": "v=aV+b,\\quad a=\\frac{q}{\\beta d},\\quad b=-\\frac{W}{\\beta}",
+          "number": 12
+        },
+        {
+          "kind": "heading",
+          "text": "Radio y carga"
+        },
+        {
+          "kind": "paragraph",
+          "text": "K = −9ηb/[2(ρ aceite − ρ aire)g]. Se resuelve r²Cc(r) = K por bisección con Allen–Raabe, o con la raíz algebraica histórica si el registro indica linear_v1. Después q = β(r)da."
+        },
+        {
+          "asset": "equations/eq60t_radius.png",
+          "caption": "K tiene unidades m²; se obtiene la raíz positiva con el modelo de Cunningham registrado.",
+          "kind": "equation",
+          "latex": "r^2C_c(r)=-\\frac{9\\eta b}{2(\\rho_o-\\rho_{\\mathrm{aire}})g}",
+          "number": 13
+        },
+        {
+          "asset": "equations/eq60t_charge.png",
+          "caption": "Con el radio reconstruido se evalúa β y se obtiene la carga con signo, sin utilizar e como divisor.",
+          "kind": "equation",
+          "latex": "q=\\beta(r)da=\\frac{6\\pi\\eta r}{C_c(r)}da",
+          "number": 14
+        },
+        {
+          "kind": "heading",
+          "text": "General ponderado (predeterminado)"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Se infiere un radio preliminar, se estima D = kBT/β y se calculan incertidumbres de velocidad por difusión y píxel usando los tiempos registrados. El ajuste pondera por 1/uᵥ² y propaga la covarianza a r y q. Si falta procedencia suficiente, el resultado queda provisional. Se conservan General residual, Radio común e Histórico (0 V)."
+        },
+        {
+          "kind": "heading",
+          "text": "Separación elemental y validación"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Se busca la mayor separación compatible con |qᵢ| ≈ nᵢΔ sin utilizar e como divisor. Ensayo 5607: 100 gotas, 96 resueltas, 91 cargas aptas, 11 niveles; Δ = (1.6029 ± 0.0038) × 10⁻¹⁹ C. Réplica 6018: (1.6026 ± 0.0041) × 10⁻¹⁹ C."
+        },
+        {
+          "kind": "note",
+          "text": "La incertidumbre es condicional. Bootstrap y omisión individual resultaron estables, pero el ruido adicional favoreció submúltiplos. No se demuestra una unidad fundamental única ni se mide e de forma independiente: q = ne forma parte del generador."
+        },
+        {
+          "kind": "heading",
+          "text": "Explorador de Fourier"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Fourier transforma las magnitudes de cargas reconstruidas, no una señal en el tiempo. f=1/Δ tiene unidades C⁻¹. Directo: F=Σ exp(−2πifQ)/N. Simétrico: D=(N|F|²−1)/(N−1); absoluto: H=Σ exp(2πif|Qᵢ−Qⱼ|)/M, con i<j y M=N(N−1)/2. Re H=D. El módulo absoluto puede escoger otro máximo."
+        },
+        {
+          "kind": "paragraph",
+          "text": "En Cuaderno → Cuantización → Fourier, selecciona el método en el panel derecho y las vistas Espectro, Comparación, Plano complejo, Construcción, Barrido, Picos A/B o Validación. Cada fasor se suma al anterior, dividido por el total de términos. En el barrido cambian sus ángulos con f; en A/B se usa la misma escala y muestra."
+        },
+        {
+          "items": [
+            "5607: compatible 1.602876, directo 1.597119, absoluto 1.586019; 6018: 1.602590, 1.597912, 1.590792. Unidades 10⁻¹⁹ C.",
+            "El simétrico comparte máximos con el directo; los pares no son observaciones independientes.",
+            "La validación remuestrea gotas y usa controles continuos y discretos. Un pico, incluso cercano a e, no prueba cuantización ni fundamentalidad."
+          ],
+          "kind": "bullets"
+        },
+        {
+          "kind": "note",
+          "text": "El estimador principal sigue siendo la mayor separación compatible. La banda libre, el cursor, los componentes visibles y las animaciones no modifican las cargas. Consulta las fichas 10.3–10.5 y Guia/FOURIER_61B.md para reproducir el análisis y exportar las vistas."
+        }
+      ],
+      "body": [
+        "Determinación del radio y de la carga."
+      ],
+      "eyebrow": "07 / ANÁLISIS DE DATOS",
+      "id": "analysis",
+      "subtitle": "De velocidades a cargas",
+      "title": "De velocidades a cargas"
+    },
+    {
+      "blocks": [
+        {
+          "kind": "heading",
+          "text": "Bibliografía básica"
+        },
+        {
+          "items": [
+            "R. A. Millikan, “On the elementary electrical charge and the Avogadro constant”, Physical Review 2, 109–143 (1913).",
+            "W. Ehrenberg, “The oil-drop method for measuring the electronic charge”, American Journal of Physics 15, 344–352 (1947).",
+            "P. Tipler y G. Mosca, Física para la ciencia y la tecnología, volumen 2, Reverté.",
+            "Documentación interna del proyecto MILLIKAN: informe del avance 2, notas de desarrollo y pruebas automatizadas.",
+            "Allen y Raabe (1982), corrección de Cunningham; Kim et al. (2005), camino libre medio. Referencias completas en ficha 06.4.",
+            "Expedientes MILLIKAN 60M–60S; resultados reproducibles 60R y revisión técnica 60T."
+          ],
+          "kind": "bullets"
+        },
+        {
+          "kind": "heading",
+          "text": "Recursos del simulador"
+        },
+        {
+          "kind": "paragraph",
+          "text": "El programa está escrito en Python con pygame-ce. Los recursos gráficos y sonoros forman parte del proyecto y se distribuyen junto con la aplicación. Los fragmentos de código y las ecuaciones mostradas en esta guía corresponden a la implementación real del simulador."
+        }
+      ],
+      "body": [
+        "Referencias principales."
+      ],
+      "eyebrow": "08 / REFERENCIAS",
+      "id": "references",
+      "subtitle": "Fuentes y materiales del proyecto",
+      "title": "Fuentes y materiales del proyecto"
+    }
+  ],
+  "version": 1
+}
